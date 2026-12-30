@@ -162,3 +162,7 @@ claude plugin uninstall compact-handoff@compact-handoff   # claude plugin으로 
 python3 -m unittest discover -s tests
 claude plugin validate .
 ```
+
+## 라이선스
+
+[MIT](LICENSE). 저작권 표시만 남기면 자유롭게 쓰고, 고치고, 다시 배포할 수 있습니다.

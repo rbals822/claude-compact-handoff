@@ -16,7 +16,7 @@ const ID = `${NAME}@${NAME}`;
 const SRC = path.resolve(__dirname, "..");
 const CONFIG = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
 const DEST = path.join(CONFIG, NAME);
-const PARTS = [".claude-plugin", "hooks", "rules", "scripts", "skills", "README.md"];
+const PARTS = [".claude-plugin", "hooks", "rules", "scripts", "skills", "README.md", "LICENSE"];
 
 const run = (cmd, args) => spawnSync(cmd, args, { encoding: "utf8" });
 

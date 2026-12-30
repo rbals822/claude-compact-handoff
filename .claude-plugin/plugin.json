@@ -5,5 +5,6 @@
   "author": {
     "name": "rbals822"
   },
-  "repository": "https://github.com/rbals822/claude-compact-handoff"
+  "repository": "https://github.com/rbals822/claude-compact-handoff",
+  "license": "MIT"
 }
