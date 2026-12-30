@@ -4,6 +4,14 @@ Claude Code 대화가 길어져 압축될 때 사람이 한 말과 결정이 사
 
 ![짧은 답과 승인한 범위는 요약에서 빠질 수 있지만, compact-handoff를 쓰면 사람이 한 말의 원문이 압축 뒤에도 다시 들어간다는 예시 그림](docs/images/why.png)
 
+Claude Code에 아래 한 줄을 붙여 넣으면 알아서 설치합니다.
+
+```text
+https://github.com/rbals822/claude-compact-handoff 설치해줘
+```
+
+직접 설치하려면 터미널에서 실행하세요.
+
 ```bash
 npx github:rbals822/claude-compact-handoff
 ```
@@ -152,7 +160,21 @@ Anthropic은 비용과 성능을 함께 고려해 정한 값이라고 설명합�
 
 ## 설치
 
-Node.js 18 이상과 git이 있으면 한 줄로 설치합니다.
+설치한 뒤에는 **Claude Code를 새로 열어야** 훅과 스킬이 적용됩니다.
+
+### Claude에게 맡기기
+
+컴퓨터에서 실행 중인 Claude Code에 아래 한 줄을 붙여 넣으세요.
+
+```text
+https://github.com/rbals822/claude-compact-handoff 설치해줘
+```
+
+권한 설정에 따라 명령을 실행해도 되는지 묻는 창이 뜰 수 있습니다. 내용을 확인하고 허용하세요. 웹이나 앱의 일반 채팅에서는 내 컴퓨터에 설치할 수 없습니다.
+
+### 직접 설치하기
+
+Node.js 18 이상과 git이 있으면 터미널에서 한 줄로 설치합니다.
 
 ```bash
 npx github:rbals822/claude-compact-handoff
@@ -167,7 +189,7 @@ claude plugin marketplace add rbals822/claude-compact-handoff
 claude plugin install compact-handoff@compact-handoff
 ```
 
-설치한 뒤 Claude Code를 새로 열어야 훅과 스킬이 적용됩니다. 설치하지 않고 한 번만 써 보려면 다음과 같이 엽니다.
+설치하지 않고 한 번만 써 보려면 다음과 같이 엽니다.
 
 ```bash
 claude --plugin-dir <내려받은 폴더>
