@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- README 그림의 원본. 주소 끝에 #why, #flow, #handoff 를 붙이면 그 그림만 보인다. 1200px 폭, 2배 해상도로 캡처한다 -->
+<!-- README 그림의 원본. 주소 끝에 #why, #flow, #handoff, #board 를 붙이면 그 그림만 보인다. 1200px 폭, 2배 해상도로 캡처한다 -->
 <html lang="ko"><meta charset="utf-8">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -59,5 +59,16 @@ ul{padding-left:24px}li+li{margin-top:8px}
 <div class="go">→</div>
 <div class="card"><div class="when">새 세션</div><h2>“이어서 하자”</h2><p><code>resume-work</code></p><p class="mut" style="margin-top:10px">실제 파일 상태와 대조한 뒤 이어 갑니다.</p></div>
 </div>
+</section>
+<section id="board">
+<h1>답할 것은 화면에 알리고, 골라서 답합니다</h1>
+<div class="row t">
+<div class="card"><div class="when">1. 화면에 알림</div><h2>답할 질문 1건</h2><p>[로고] 로고 색을 정해 주세요.</p><p class="mut" style="margin-top:10px">선택해서 답하기<br><code style="font-size:.68em;white-space:nowrap;padding:3px 6px">/compact-handoff:board</code></p></div>
+<div class="go">→</div>
+<div class="card on" style="flex:1.25"><div class="when">2. 질문 창에서 고르기</div><h2>로고 색을 무엇으로 할까요?</h2><div class="file"><b>1. 파랑 (권장)</b><br>기존 버튼 색과 맞음</div><div class="sum" style="margin-bottom:10px">2. 초록</div><div class="sum">3. 나중에 정하기</div></div>
+<div class="go">→</div>
+<div class="card"><div class="when">3. 자동 정리</div><h2>답한 질문은 지움</h2><p class="mut">고른 답은 <code style="font-size:.8em">DECISIONS.md</code>에 남깁니다.</p></div>
+</div>
+<div class="foot">이해를 돕기 위한 예시입니다. 실제로는 Claude Code 화면 안에 표시됩니다.</div>
 </section>
 </html>

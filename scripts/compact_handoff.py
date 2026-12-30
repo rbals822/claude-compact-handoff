@@ -3,7 +3,8 @@
 Role: Claude Code 압축(compact) 전후에 대화의 사람 발언과 작업 상태를 지키는 훅.
 Key Features: PreCompact(요약 지시 출력 + 대화 원문을 docs/handoffs/precompact-<시각>.md 로 저장),
               SessionStart compact(사람이 쓴 글과 고른 답의 원문을 다시 넣음, `--board` 면 주제 현황판을 넣음),
-              SessionStart startup|clear(`--start`: 현황판의 건수와 가장 급한 것을 한 줄로 알림)
+              SessionStart startup|clear|resume(`--start`: 현황판 작성 규칙을 넣고, 건수와 가장 급한 것을 사람 화면에 알림),
+              Stop(`--stop`: 답을 기다리는 질문이 새로 생기거나 바뀌었을 때만 사람 화면에 알림)
 Dependencies: python3.9+ 표준 라이브러리, git(있으면). 결정 자동 추출을 켰을 때만 claude CLI
 Notes:
   - PreCompact 의 stdout 은 exit 0 일 때 요약 지시로 쓰이고, SessionStart 의 stdout 은 컨텍스트에 붙는다. 상한은 각각 10,000자다.
@@ -15,6 +16,7 @@ Notes:
 """
 from __future__ import annotations  # 시스템 python 3.9 — `X | None` 문법 호환
 
+import hashlib
 import json
 import os
 import re
@@ -31,7 +33,7 @@ DECISIONS_TIMEOUT = int(os.environ.get("COMPACT_HANDOFF_DECISIONS_TIMEOUT", "90"
 DECISIONS_ENABLED = os.environ.get("COMPACT_HANDOFF_DECISIONS") == "1"  # 대화를 모델에 보내고 사용량이 드므로 사용자가 켤 때만
 _PATH_KEYS = ("file_path", "notebook_path", "path")  # tool_use 에서 덤프에 남길 경로 인자 (앞쪽 우선)
 RESTORE_MAX_CHARS = 9500  # SessionStart stdout 상한은 10,000자. 넘으면 앞 2,000자만 보이므로 여유를 둔다
-BOARD_MAX_CHARS = 9000  # 답 대기에 딸린 줄(권함·선택·배경)이 붙어 길어졌다. 넘치면 뒤쪽 표부터 잘리므로 상한 10,000자 가까이 둔다
+BOARD_MAX_CHARS = 8500  # 답 대기에 딸린 줄(권함·선택·배경)이 붙어 길어졌다. 넘치면 뒤쪽 표부터 잘리므로 상한 10,000자 가까이 둔다
 RESTORE_CAPS = (600, 300, 150)  # 한 건의 글자 상한. 다 안 들어가면 오래된 것을 버리기 전에 먼저 줄인다
 _DUE = re.compile(r"기한\s*(?:은|는|이)?\s*[:：]?\s*(?:(\d{4})-)?(\d{1,2})-(\d{1,2})(?!\d)(?:\s*\([일월화수목금토]\))?(?:\s+(\d{1,2}):(\d{2})(?!\d))?")  # 「기한은 01-05 18:00」
 SHORT_REPLY_CHARS = 25  # 이보다 짧은 글(「응 진행해」)은 무엇에 대한 답인지 직전 글 끝을 붙인다
@@ -406,12 +408,88 @@ def _is_unattended(entrypoint: str) -> bool:
     return entrypoint.startswith("sdk")
 
 
-def _start_output(notice: str) -> str:
+def _board_rule() -> str:
+    # 무엇이 답을 못 받은 질문인지는 훅이 가릴 수 없다. 모델이 그때그때 적게 하려고 대화마다 짧게 알린다
+    # 양식 파일을 읽게 하면 플러그인 폴더가 프로젝트 밖이라 권한 확인이 뜬다. 그래서 짧은 양식을 함께 넣는다(정본은 pause-work 의 references/board.md)
+    return ("현황판 규칙(compact-handoff 플러그인): 사용자가 정할 것을 물을 때는 글로 묻지 말고 AskUserQuestion 으로 선택지를 준다. 묻거나 권했는데 사용자가 답하지 않고 다른 일로 넘어가면, 그 턴에 저장소 루트의 "
+            "docs/handoffs/BOARD.md 「답 대기」에 적는다. 방금 물어 답을 기다리는 중인 질문은 적지 않는다. 답을 받거나 철회하면 그 항목을 지운다. "
+            "항목 양식은 `- [주제] MM-DD 묻는 것 한 줄. 기한은 MM-DD`(기한은 있을 때만)이고, 그 아래 두 칸 들여 `- 권함: 답`, `- 이유: 한 문장`, "
+            "`- 선택: 답1 / 답2`, `- 배경: 사실` 가운데 필요한 줄만 단다. 파일이 없으면 `# 주제 현황판` 아래에 `## 답 대기`, `## 안 하기로 한 것`, "
+            "`## 열린 주제`(표: 주제, 상태, 지금·다음, 담당, 문서)를 두어 만든다. 현황판을 보거나 답하려는 요청은 compact-handoff:board 스킬로 한다.")
+
+
+def _session_output(notice: str, context: str) -> str:
     # systemMessage 는 사람 화면에, additionalContext 는 모델에 간다
-    context = (f"주제 현황판(docs/handoffs/BOARD.md) 안내: {notice}\n사용자가 꺼낸 일이 거기 있는 주제면 그 파일을 읽고 시작한다. "
-               "꺼내지 않은 주제는 시작하지 않는다.")
-    return json.dumps({"systemMessage": notice,
-                       "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}, ensure_ascii=False)
+    out: dict = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": context}}
+    if notice:
+        out["systemMessage"] = f"{notice} 선택해서 답하기: /compact-handoff:board"
+    return json.dumps(out, ensure_ascii=False)
+
+
+def _waiting_items(root: Path) -> list[dict]:
+    # 「답 대기」의 항목과 딸린 줄. 터미널에 그대로 내보내므로 제어 문자는 뺀다
+    try:
+        text = (root / "docs" / "handoffs" / "BOARD.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    items: list[dict] = []
+    on = False
+    for line in text.splitlines():
+        line = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", line)
+        if line.startswith("## "):
+            on = line[3:].strip().startswith("답 대기")
+        elif on and re.match(r"[-*+] (?!<|\[<|없음)", line):
+            items.append({"text": line[2:].strip(), "advice": "", "raw": line})
+        elif on and items and re.match(r"\s+[-*+] ", line):
+            items[-1]["raw"] += "\n" + line
+            m = re.match(r"\s+[-*+] 권함\s*[:：]\s*(.+)", line)
+            if m and not m[1].startswith("<"):
+                items[-1]["advice"] = m[1].strip()
+    return items
+
+
+def _seen_path(session: str) -> Path | None:
+    # 대화마다 따로 둔다. 프로젝트 폴더에 두면 저장소에 쓸데없는 파일이 생긴다
+    if not re.fullmatch(r"[0-9A-Za-z_-]{1,80}", session):
+        return None
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    return Path(os.environ.get("CLAUDE_PLUGIN_DATA") or config / "compact-handoff-data") / "board-seen" / f"{session}.json"
+
+
+def _mark_seen(session: str, items: list[dict]) -> list[dict]:
+    # 이 대화에서 아직 알리지 않은 항목을 돌려주고, 지금 상태를 알린 것으로 적는다. 기록하지 못하면 매 턴 되풀이되므로 알리지 않는다
+    path = _seen_path(session)
+    if path is None:
+        return []
+    now = {hashlib.sha256(i["raw"].encode("utf-8")).hexdigest()[:16]: i for i in items}
+    try:
+        old = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+        if sorted(old) == sorted(now):
+            return []
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(sorted(now)), encoding="utf-8")
+        for p in path.parent.glob("*.json"):  # 오래된 대화의 기록은 스스로 치운다
+            if time.time() - p.stat().st_mtime > 30 * 86400:
+                p.unlink()
+    except (OSError, ValueError):
+        return []
+    return [i for k, i in now.items() if k not in old]
+
+
+def _stop_notice(root: Path, session: str) -> str:
+    fresh = _mark_seen(session, _waiting_items(root))
+    if not fresh:
+        return ""
+    _ensure_ignored(root)
+    lines = [f"현황판에 답을 기다리는 질문이 {len(fresh)}건 추가되거나 바뀌었습니다."]
+    for i in fresh[:3]:
+        text = i["text"] if len(i["text"]) <= 160 else i["text"][:160] + "…"
+        advice = i["advice"] if len(i["advice"]) <= 60 else i["advice"][:60] + "…"
+        lines.append(f"- {text}" + (f" (권함: {advice})" if advice else ""))
+    if len(fresh) > 3:
+        lines.append(f"- 그 밖에 {len(fresh) - 3}건")
+    lines.append("선택해서 답하기: /compact-handoff:board")
+    return "\n".join(lines)
 
 
 def _compact_rules() -> str:
@@ -464,15 +542,28 @@ def main() -> int:
     if "--start" in sys.argv[1:]:
         if root and not _is_unattended(os.environ.get("CLAUDE_CODE_ENTRYPOINT") or ""):
             notice = _board_notice(root, datetime.now())
+            _mark_seen(str(payload.get("session_id") or ""), _waiting_items(root))  # 여기서 알렸으니 첫 답변 뒤에 되풀이하지 않는다
+            context = _board_rule()
             if notice:
-                print(_start_output(notice))
+                context += (f"\n\n현황판 안내: {notice}\n사용자가 꺼낸 일이 거기 있는 주제면 그 파일을 읽고 시작한다. "
+                            "꺼내지 않은 주제는 시작하지 않는다.")
+            print(_session_output(notice, context))
+        return 0
+    if "--stop" in sys.argv[1:]:
+        if root and not _is_unattended(os.environ.get("CLAUDE_CODE_ENTRYPOINT") or ""):
+            notice = _stop_notice(root, str(payload.get("session_id") or ""))
+            if notice:
+                print(json.dumps({"systemMessage": notice}, ensure_ascii=False))
         return 0
     if root is None or not transcript.is_file():
         return 0
     if event == "SessionStart":  # 압축 직후
         if payload.get("source") == "compact" and not _is_unattended(_entrypoint(transcript)):
-            board = "--board" in sys.argv[1:]
-            print(_board_text(root) if board else _restore_text(root, transcript, str(payload.get("session_id") or "")))
+            if "--board" in sys.argv[1:]:
+                context = "\n\n".join(x for x in (_board_rule(), _board_text(root)) if x)
+                print(_session_output(_board_notice(root, datetime.now()), context))
+            else:
+                print(_restore_text(root, transcript, str(payload.get("session_id") or "")))
         return 0
 
     rows = _collect(transcript)

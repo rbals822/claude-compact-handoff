@@ -75,12 +75,33 @@ class HookTest(unittest.TestCase):
         self.assertEqual(self.run_hook("SessionStart", "--start", source="startup", entrypoint="sdk-cli"), "")
 
     def test_board(self):
-        self.assertEqual(self.run_hook("SessionStart", "--board", source="compact").strip(), "")
-        self.assertEqual(self.run_hook("SessionStart", "--start", source="startup"), "")
+        for args, source in (("--board", "compact"), ("--start", "startup")):
+            out = json.loads(self.run_hook("SessionStart", args, source=source))
+            self.assertNotIn("systemMessage", out)  # 알릴 것이 없으면 사람 화면은 조용하다
+            self.assertIn("현황판 규칙", out["hookSpecificOutput"]["additionalContext"])
         self.board()
-        self.assertIn("색을 정해", self.run_hook("SessionStart", "--board", source="compact"))
+        out = json.loads(self.run_hook("SessionStart", "--board", source="compact"))
+        self.assertIn("색을 정해", out["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("답 대기 1건", out["systemMessage"])
         out = json.loads(self.run_hook("SessionStart", "--start", source="startup"))
         self.assertIn("답 대기 1건, 열린 주제 1건", out["systemMessage"])
+
+    def test_stop_notifies_only_changes(self):
+        self.assertEqual(self.run_hook("Stop", "--stop"), "")
+        self.board()
+        path = self.root / "docs" / "handoffs" / "BOARD.md"
+        self.assertIn("[로고]", json.loads(self.run_hook("Stop", "--stop"))["systemMessage"])
+        self.assertEqual(self.run_hook("Stop", "--stop"), "")
+        path.write_text(path.read_text(encoding="utf-8").replace("기한은 01-05", "기한은 01-05\n  - 권함: 파랑"), encoding="utf-8")
+        self.assertIn("(권함: 파랑)", json.loads(self.run_hook("Stop", "--stop"))["systemMessage"])
+        path.write_text("## 답 대기\n\n없음\n", encoding="utf-8")
+        self.assertEqual(self.run_hook("Stop", "--stop"), "")  # 답해서 지운 것은 알리지 않는다
+
+    def test_start_notice_is_not_repeated_by_stop(self):
+        self.board()
+        self.run_hook("SessionStart", "--start", source="resume")
+        self.assertEqual(self.run_hook("Stop", "--stop"), "")
+        self.assertEqual(self.run_hook("Stop", "--stop", entrypoint="sdk-cli", session_id="other"), "")
 
     def test_long_history_stays_under_limit(self):
         rows = [{"type": "user", "entrypoint": "cli", "message": {"content": f"{i}번 " + "가" * 700}} for i in range(120)]
