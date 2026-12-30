@@ -133,12 +133,26 @@ Anthropic은 비용과 성능을 함께 고려해 정한 값이라고 설명합�
 ## 필요한 것
 
 - Claude Code (2.1.358에서 시험)
-- `python3` 3.9 이상
-- macOS 또는 Linux. 시험은 macOS 터미널에서만 했습니다. Windows는 지원하지 않습니다.
+- 파이썬 3.9 이상
+- Windows, macOS, Linux
+
+| 확인한 것 | Windows | macOS | Linux |
+|---|---|---|---|
+| 설치와 제거, 스크립트 자동 시험 | ✅ | ✅ | ✅ |
+| 실제 Claude Code가 훅을 실행 | ✅ | ✅ | ✅ |
+| 대화하면서 압축·알림·선택 창까지 확인 | 아직 | ✅ | 아직 |
+
+위 두 줄은 코드를 올릴 때마다 GitHub에서 [자동으로 시험](.github/workflows/test.yml)합니다.
+
+### Windows에서 준비할 것
+
+- [파이썬](https://www.python.org/downloads/)을 설치할 때 **Add python.exe to PATH**를 켜세요. Microsoft Store 안내 창만 뜨는 `python3`는 진짜 파이썬이 아닙니다.
+- [Git for Windows](https://git-scm.com/downloads/win) 설치를 권합니다. `npx`로 설치하면 Git Bash가 없어도 훅은 작동하지만, `claude plugin` 명령으로 설치하는 방법에는 필요하고 스킬도 더 매끄럽게 작동합니다.
+- 파이썬을 다른 버전으로 바꿨다면 `npx` 설치 명령을 한 번 더 실행하세요. 설치할 때 찾은 파이썬 위치를 쓰기 때문입니다.
 
 ## 설치
 
-Node.js 18 이상이 있으면 한 줄로 설치합니다.
+Node.js 18 이상과 git이 있으면 한 줄로 설치합니다.
 
 ```bash
 npx github:rbals822/claude-compact-handoff
