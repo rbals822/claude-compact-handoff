@@ -72,7 +72,7 @@ def with_pointer(preamble: list[str]) -> list[str]:
 def blame_dates(root: Path, path: Path) -> dict[int, str]:
     # 날짜 없는 옛 배제 항목의 나이 — 그 줄을 마지막으로 쓴 커밋의 작성일. git 이 아니거나 미추적이면 빈 dict(만료 안 함)
     try:
-        rel = str(path.relative_to(root))
+        rel = path.relative_to(root).as_posix()
     except ValueError:
         rel = path.name
     # 배제 파일은 루트에서 옮겨 온 줄이 많다 — -C 로 같은 커밋에서 다른 파일이 잃은 줄의 원래 날짜를 따라간다(없으면 옮긴 날부터 다시 센다)
@@ -80,7 +80,7 @@ def blame_dates(root: Path, path: Path) -> dict[int, str]:
     try:
         out = subprocess.run(
             ["git", "-C", str(root), "blame", *follow, "--line-porcelain", "--", rel],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=60,
         )
     except (OSError, subprocess.SubprocessError):
         return {}
@@ -166,7 +166,7 @@ def merge_root_exclusions(path: Path, excl_path: Path, dry: bool) -> int:
     moved: list[str] = []
     for i in stray:
         moved.extend(l for l in _ensure_nl(sections[i][1:]) if l.strip() and "exclusions-" not in l)
-    print(f"{'[dry-run] ' if dry else ''}루트 배제 절 {len(stray)}개({sum(1 for l in moved if l.startswith('- '))}항목) → {EXCL_FILE_REL}")
+    print(f"{'[dry-run] ' if dry else ''}루트 배제 절 {len(stray)}개({sum(1 for l in moved if l.startswith('- '))}항목) → {EXCL_FILE_REL.as_posix()}")
     if dry:
         return 0
     try:
@@ -195,6 +195,9 @@ def merge_root_exclusions(path: Path, excl_path: Path, dry: bool) -> int:
 
 
 def main() -> int:
+    # 윈도우의 기본 인코딩(cp949 등)으로 내보내면 한글이 깨진다
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="DECISIONS.md 오래된 날짜 절을 월별 보관 파일로 옮긴다")
     ap.add_argument("--root", required=True, help="저장소 루트 (DECISIONS.md 가 있는 곳)")
     ap.add_argument("--max-lines", type=int, default=400, help="루트 DECISIONS.md 줄 상한")

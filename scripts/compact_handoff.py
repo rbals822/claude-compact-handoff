@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -70,7 +71,7 @@ def _git(root: Path, *args: str) -> str:
     # git 이 없거나 느려도 LLM 단계(최대 90s)와 합쳐 훅 timeout(120s) 안에 끝나야 하므로 짧게 자른다
     try:
         out = subprocess.run(
-            ["git", *args], cwd=root, capture_output=True, text=True, timeout=3
+            ["git", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace", timeout=3
         )
         return out.stdout.strip() if out.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
@@ -89,7 +90,7 @@ def _ensure_ignored(root: Path) -> None:
             cwd=root, capture_output=True, timeout=3,
         )
         if r.returncode == 1:  # 0 = 이미 무시됨, 128 = git 오류 — 둘 다 건드리지 않는다
-            with (root / ".gitignore").open("a", encoding="utf-8") as fh:
+            with (root / ".gitignore").open("a", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n# pause-work 핸드오프 아카이브·precompact 원문 덤프 — 커밋 대상 아님\ndocs/handoffs/\n")
     except (OSError, subprocess.SubprocessError):
         pass
@@ -197,10 +198,10 @@ def _extract_decisions(dump_body: str) -> tuple[list[str], list[str]]:
     env["COMPACT_HANDOFF_NESTED"] = "1"  # 자식 세션에서 이 훅이 다시 돌지 않게 표시한다
     try:
         out = subprocess.run(
-            ["claude", "-p", "--model", DECISIONS_MODEL, "--no-session-persistence",
+            [shutil.which("claude") or "claude", "-p", "--model", DECISIONS_MODEL, "--no-session-persistence",
              "--tools", "", "--output-format", "text"],
             input=DECISIONS_PROMPT + dump_body,
-            capture_output=True, text=True, timeout=DECISIONS_TIMEOUT, env=env,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=DECISIONS_TIMEOUT, env=env,
         )
     except (OSError, subprocess.SubprocessError):
         return [], []
@@ -340,7 +341,7 @@ def _restore_text(root: Path, transcript: Path, session: str) -> str:
             _ensure_ignored(root)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("# 사람 발언 전문\n\n" + "\n\n".join(full) + "\n", encoding="utf-8")
-            tail = f"\n\n(…는 줄인 곳이다. 뺀 글 {len(items) - len(keep)}건. 전문: {path.relative_to(root)})"
+            tail = f"\n\n(…는 줄인 곳이다. 뺀 글 {len(items) - len(keep)}건. 전문: {path.relative_to(root).as_posix()})"
         except OSError:
             tail = f"\n\n(…는 줄인 곳이다. 뺀 글 {len(items) - len(keep)}건)"
     return head + "\n" + "\n\n".join(shown) + tail
@@ -526,10 +527,13 @@ def _entrypoint(transcript: Path) -> str:
 
 
 def main() -> int:
+    # 윈도우의 기본 인코딩(cp949 등)으로 내보내면 한글이 깨지거나 훅이 죽는다
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", newline="\n")
     if os.environ.get("COMPACT_HANDOFF_NESTED"):  # 결정 추출용으로 띄운 자식 세션
         return 0
     try:
-        payload = json.load(sys.stdin)
+        payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except (json.JSONDecodeError, ValueError):
         return 0
 

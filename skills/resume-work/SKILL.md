@@ -12,6 +12,8 @@ description: 이전 세션이 남긴 HANDOFF.md에서 작업 컨텍스트를 복
 
 ## 절차
 
+> 아래 셸 명령은 bash 기준이다. PowerShell 만 있으면(윈도우에 Git Bash 가 없을 때) 같은 일을 하는 PowerShell 명령으로 바꿔 실행한다.
+
 ### 1. 컨텍스트 로드
 
 ```bash

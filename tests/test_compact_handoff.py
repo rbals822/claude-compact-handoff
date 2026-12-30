@@ -5,6 +5,7 @@ Dependencies: python3 표준 라이브러리, git
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,7 +29,7 @@ class HookTest(unittest.TestCase):
 
     def write(self, entrypoint):
         rows = [
-            {"type": "user", "entrypoint": entrypoint, "message": {"content": "배포는 하지 마"}},
+            {"type": "user", "entrypoint": entrypoint, "message": {"content": "배포는 하지 마 🚫"}},
             {"type": "assistant", "message": {"content": [{"type": "text", "text": "A안으로 고칠까요?"}]}},
             {"type": "user", "message": {"content": "응 진행해"}},
             {"type": "user", "message": {"content": [{"type": "tool_result", "content": "x"}]},
@@ -38,9 +39,9 @@ class HookTest(unittest.TestCase):
 
     def run_hook(self, event, *args, cwd=None, entrypoint="cli", **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "COMPACT_HANDOFF"))}
-        env.update(CLAUDE_CONFIG_DIR=str(self.config), CLAUDE_CODE_ENTRYPOINT=entrypoint)
+        env.update(CLAUDE_CONFIG_DIR=str(self.config), CLAUDE_CODE_ENTRYPOINT=entrypoint, PYTHONIOENCODING="cp949")  # 한글 윈도우의 기본 인코딩
         payload = {"hook_event_name": event, "cwd": str(cwd or self.root), "transcript_path": str(self.transcript), "session_id": "abcdefgh", **extra}
-        r = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], input=json.dumps(payload), capture_output=True, text=True, env=env)
+        r = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], input=json.dumps(payload, ensure_ascii=False), capture_output=True, encoding="utf-8", env=env)
         self.assertEqual((r.returncode, r.stderr), (0, ""))
         return r.stdout
 
@@ -111,8 +112,33 @@ class HookTest(unittest.TestCase):
         self.assertIn("119번", out)
         self.assertTrue((self.root / "docs" / "handoffs" / "human-abcdefgh.md").is_file())
 
+    def test_registered_commands_run(self):
+        # hooks.json 에 적힌 명령 그대로 돌린다. 경로에 빈칸이 있어도 돼야 한다
+        if not shutil.which("sh"):
+            self.skipTest("sh 없음")
+        plugin = SCRIPT.parent.parent
+        copy = self.root.parent / "plug in"
+        for part in ("hooks", "scripts", "rules"):
+            shutil.copytree(plugin / part, copy / part)
+        command = json.loads((copy / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreCompact"][0]["hooks"][0]["command"]
+        env = {**os.environ, "CLAUDE_CONFIG_DIR": str(self.config)}
+        payload = json.dumps({"hook_event_name": "PreCompact", "cwd": str(self.root), "transcript_path": str(self.transcript)})
+        r = subprocess.run([shutil.which("sh"), "-c", command.replace("${CLAUDE_PLUGIN_ROOT}", copy.as_posix())],
+                           input=payload, capture_output=True, encoding="utf-8", env=env)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertIn("반드시 남길 것", r.stdout)
+
+    def test_rotate_decisions(self):
+        old = "".join(f"## 2025-01-{d:02d}\n" + "- 결정 → 내용\n" * 60 for d in range(1, 11))
+        (self.root / "DECISIONS.md").write_text("# Decisions Log\n\n" + old, encoding="utf-8")
+        script = SCRIPT.parent.parent / "skills" / "pause-work" / "scripts" / "rotate_decisions.py"
+        r = subprocess.run([sys.executable, "-B", str(script), "--root", str(self.root)], capture_output=True, encoding="utf-8",
+                           env={**os.environ, "PYTHONIOENCODING": "cp949"})
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertTrue((self.root / "docs" / "decisions" / "2025-01.md").is_file())
+
     def test_bad_input_never_blocks(self):
-        r = subprocess.run([sys.executable, "-B", str(SCRIPT)], input="not json", capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-B", str(SCRIPT)], input="not json", capture_output=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0)
 
 

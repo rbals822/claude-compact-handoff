@@ -1,0 +1,45 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.9", "3.x"]
+        exclude:
+          - { os: macos-latest, python: "3.9" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CLAUDE_CONFIG_DIR: ${{ github.workspace }}/../config dir 설정
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 스크립트 시험
+        run: python -B -m unittest discover -s tests -v
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: npx 방식 설치 (두 번)
+        run: |
+          node bin/install.js
+          node bin/install.js
+      - name: 실제 Claude Code 가 훅을 실행하는지
+        run: node tests/check_live_hook.js
+      - name: Git Bash 없이 훅을 실행하는지
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch '\\Git\\|msys|mingw' }) -join ';'
+          node tests/check_live_hook.js
+          exit $LASTEXITCODE
+      - run: node bin/install.js uninstall
+      - name: claude plugin 방식 설치
+        run: |
+          claude plugin marketplace add ./
+          claude plugin install compact-handoff@compact-handoff
+          node tests/check_live_hook.js

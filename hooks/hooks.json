@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" scripts/compact_handoff.py",
             "timeout": 120
           }
         ]
@@ -18,12 +18,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" scripts/compact_handoff.py",
             "timeout": 15
           },
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\" --board",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" scripts/compact_handoff.py --board",
             "timeout": 15
           }
         ]
@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\" --start",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" scripts/compact_handoff.py --start",
             "timeout": 10
           }
         ]
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\" --stop",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" scripts/compact_handoff.py --stop",
             "timeout": 10
           }
         ]

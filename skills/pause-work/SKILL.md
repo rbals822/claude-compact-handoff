@@ -18,6 +18,8 @@ description: 작업을 중단·전환할 때 저장소 루트에 HANDOFF.md를 �
 
 ## 절차
 
+> 아래 셸 명령은 bash 기준이다. PowerShell 만 있으면(윈도우에 Git Bash 가 없을 때) 같은 일을 하는 PowerShell 명령으로 바꿔 실행한다. `py.sh` 를 부르는 줄은 `python` 으로 그 스크립트를 직접 실행한다.
+
 ### 0. 저장소 루트 확정 — 두 쓰기 모두 이 경로를 쓴다
 
 ```bash
@@ -240,7 +242,7 @@ _(없으면 이 섹션 삭제)_
 **보관 — append 직후, 두 모드 모두:**
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/pause-work/scripts/rotate_decisions.py" --root "$ROOT"
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh" skills/pause-work/scripts/rotate_decisions.py --root "$ROOT"
 ```
 
 배제 파일을 따로 둔 저장소는 아래 「배제 절」이 `docs/decisions/exclusions.md` 의 절이다.
