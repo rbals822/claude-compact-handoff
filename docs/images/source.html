@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- README 그림의 원본. 주소 끝에 #why, #flow, #handoff 를 붙이면 그 그림만 보인다. 1200px 폭, 2배 해상도로 캡처한다 -->
+<html lang="ko"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;color:#17233a;word-break:keep-all;line-height:1.45;background:#eef2f7}
+section{display:none;padding:52px 56px 44px}section:target{display:block}
+h1{font-size:40px;letter-spacing:-.02em;line-height:1.25;margin-bottom:30px}
+.row{display:flex;gap:28px;align-items:stretch}.row>*{flex:1}
+.card{background:#fff;border:2px solid #d3dce8;border-radius:16px;padding:26px 28px}
+.on{border-color:#12806a}
+h2{font-size:27px;margin-bottom:14px;letter-spacing:-.01em}.on h2{color:#0c6b58}
+p,li{font-size:23px}.mut{color:#566479}
+.say{background:#e3ebf7;border-radius:14px;padding:12px 20px;font-size:23px;flex:1}
+.say small{display:block;font-size:20px;color:#4d5c74}
+.arrow{flex:0 0 auto;text-align:center;font-size:25px;font-weight:700;color:#4d5c74;padding:18px 0}
+.sum{background:#f1f4f8;border-radius:10px;padding:14px 18px;font-size:22px}
+.gone{margin-top:14px;padding:14px 18px;border:2px dashed #c46a3a;border-radius:10px;font-size:22px;color:#8d4117}
+.back{margin-top:14px;padding:14px 18px;background:#e2f4ee;border-radius:10px;font-size:22px}
+.back b{color:#0c6b58}
+.foot{margin-top:22px;font-size:20px;color:#566479}
+code{font-family:Menlo,monospace;font-size:.86em;background:#e8edf4;border-radius:6px;padding:2px 7px}
+.go{flex:0 0 44px;display:flex;align-items:center;justify-content:center;font-size:36px;color:#4d5c74}
+.row.t{gap:12px}.when{font-size:21px;font-weight:700;color:#566479;margin-bottom:6px}
+ul{padding-left:24px}li+li{margin-top:8px}
+.file{margin-bottom:12px;padding:12px 16px;background:#e2f4ee;border-radius:10px;font-size:21px}.file code{background:none;padding:0;font-size:22px;font-weight:700;color:#0c6b58}.file:last-child{margin:0}
+</style>
+<section id="why">
+<h1>압축돼도 내가 한 말은 원문 그대로 남습니다</h1>
+<div class="row" style="gap:16px">
+<div class="say"><small>A안으로 고칠까요?</small>응, 진행해</div>
+<div class="say"><small>로고 색은 무엇으로 할까요?</small>파랑</div>
+<div class="say"><small>직접 한 말</small>배포는 아직 하지 마</div>
+</div>
+<div class="arrow">↓ 대화가 길어져 자동 압축</div>
+<div class="row">
+<div class="card"><h2>요약만 남을 때</h2><div class="sum">로고 수정을 진행 중. 배포는 보류.</div><div class="gone">짧은 답과 승인한 범위는 빠질 수 있음<br>“무슨 색이었죠? A안이 맞나요?”</div></div>
+<div class="card on"><h2>compact-handoff를 쓸 때</h2><div class="sum">로고 수정을 진행 중. 배포는 보류.</div><div class="back"><b>+ 사람이 한 말 원문</b><br>A안 → 응, 진행해<br>로고 색 → 파랑<br>배포는 아직 하지 마</div></div>
+</div>
+<div class="foot">이해를 돕기 위한 예시입니다.</div>
+</section>
+<section id="flow">
+<h1>압축 앞뒤에서 자동으로 하는 일</h1>
+<div class="row t">
+<div class="card on"><div class="when">압축 직전</div><h2>지시하고 저장</h2><ul><li>요약에 남길 것 지시</li><li>대화 원문을 파일로 저장</li></ul></div>
+<div class="go">→</div>
+<div class="card"><div class="when">압축</div><h2>Claude Code가 요약</h2><p class="mut">원래 있던 압축 기능을 그대로 씁니다.</p></div>
+<div class="go">→</div>
+<div class="card on"><div class="when">압축 직후</div><h2>원문을 다시 넣기</h2><ul><li>내가 쓴 글과 고른 답</li><li>주제 현황판(있을 때)</li></ul></div>
+</div>
+<div class="foot">저장 위치: 프로젝트의 <code>docs/handoffs/</code> · git에 올라가지 않도록 <code>.gitignore</code>에 추가합니다</div>
+</section>
+<section id="handoff">
+<h1>다른 세션으로 넘길 때는 스킬 두 개</h1>
+<div class="row t">
+<div class="card"><div class="when">지금 세션</div><h2>“여기까지 하고 정리”</h2><p><code>pause-work</code></p><p class="mut" style="margin-top:10px">한 일, 남은 일, 결정을 정리합니다.</p></div>
+<div class="go">→</div>
+<div class="card on"><div class="file"><code>HANDOFF.md</code><br>어디까지 했고 다음은 무엇인지</div><div class="file"><code>DECISIONS.md</code><br>무엇을 왜 정했는지</div></div>
+<div class="go">→</div>
+<div class="card"><div class="when">새 세션</div><h2>“이어서 하자”</h2><p><code>resume-work</code></p><p class="mut" style="margin-top:10px">실제 파일 상태와 대조한 뒤 이어 갑니다.</p></div>
+</div>
+</section>
+</html>
