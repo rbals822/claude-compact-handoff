@@ -1,0 +1,9 @@
+{
+  "name": "claude-compact-handoff",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code 압축·세션 인계 플러그인 설치 도구",
+  "bin": { "claude-compact-handoff": "bin/install.js" },
+  "files": ["bin", ".claude-plugin", "hooks", "rules", "scripts/*.py", "skills", "README.md"],
+  "engines": { "node": ">=18" }
+}

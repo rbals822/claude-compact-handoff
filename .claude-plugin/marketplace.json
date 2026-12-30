@@ -1,0 +1,12 @@
+{
+  "name": "compact-handoff",
+  "description": "Claude Code 압축·세션 인계 플러그인",
+  "owner": { "name": "rbals822" },
+  "plugins": [
+    {
+      "name": "compact-handoff",
+      "source": "./",
+      "description": "압축 전후 사람 발언 보존 훅 + pause-work·resume-work 스킬"
+    }
+  ]
+}

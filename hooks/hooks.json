@@ -1,0 +1,17 @@
+{
+  "description": "압축 직전 요약 지시·원문 저장, 압축 직후 사람 발언·현황판 복원, 새 대화의 현황판 알림",
+  "hooks": {
+    "PreCompact": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\"", "timeout": 120 } ] }
+    ],
+    "SessionStart": [
+      { "matcher": "compact", "hooks": [
+        { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\"", "timeout": 15 },
+        { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\" --board", "timeout": 15 }
+      ] },
+      { "matcher": "startup|clear", "hooks": [
+        { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/compact_handoff.py\" --start", "timeout": 10 }
+      ] }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "compact-handoff",
+  "version": "0.1.0",
+  "description": "압축해도 사람의 지시와 결정을 잃지 않게 하는 훅과, 세션을 넘기고 이어받는 pause-work·resume-work 스킬",
+  "author": {
+    "name": "rbals822"
+  },
+  "repository": "https://github.com/rbals822/claude-compact-handoff"
+}
