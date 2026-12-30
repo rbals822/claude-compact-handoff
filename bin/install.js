@@ -70,6 +70,13 @@ function claude(...args) {
   if (r.status !== 0) fail(`claude ${args.join(" ")}\n${r.stdout || ""}${r.stderr || ""}`);
 }
 
+// 파일을 하나씩 복사한다. 윈도우의 Node 22 는 fs.cpSync 에 한글 경로를 주면 엉뚱한 이름의 폴더에 복사한다
+function copy(from, to) {
+  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) copy(path.join(from, name), path.join(to, name));
+}
+
 // 이 도구가 만든 폴더인지 본다. 이름만 같은 남의 폴더를 덮어쓰거나 지우지 않기 위해서다
 function isOurs(dir) {
   try {
@@ -87,7 +94,7 @@ function install() {
   // 옆에 다 복사한 뒤 바꿔 끼운다. 도중에 끊겨도 반쪽짜리 플러그인이 남지 않게
   const next = `${DEST}.new-${process.pid}`;
   fs.mkdirSync(next, { recursive: true });
-  for (const p of PARTS) fs.cpSync(path.join(SRC, p), path.join(next, p), { recursive: true });
+  for (const p of PARTS) copy(path.join(SRC, p), path.join(next, p));
   if (WINDOWS) useWindowsPython(next, python);
   try {
     fs.rmSync(DEST, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
